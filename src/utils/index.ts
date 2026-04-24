@@ -230,7 +230,13 @@ export const generateSlotId = (prefix: string = 'slot'): string => {
 };
 
 /**
- * Parse slot configuration from URL parameters
+ * Parse slot configuration from URL parameters.
+ *
+ * Reads `websiteId`, `walletAddress`, and `apiBaseUrl` from the current
+ * `window.location.search`. Invalid values (malformed wallet address or URL)
+ * are ignored rather than silently producing an unusable config.
+ *
+ * Returns an empty object in non-browser environments.
  */
 export const parseSlotConfigFromUrl = (): Partial<Ad402Config> => {
   if (typeof window === 'undefined') return {};
@@ -238,12 +244,19 @@ export const parseSlotConfigFromUrl = (): Partial<Ad402Config> => {
   const params = new URLSearchParams(window.location.search);
   const config: Partial<Ad402Config> = {};
 
-  if (params.get('websiteId')) {
-    config.websiteId = params.get('websiteId')!;
+  const websiteId = params.get('websiteId');
+  if (websiteId) {
+    config.websiteId = websiteId;
   }
 
-  if (params.get('apiBaseUrl')) {
-    config.apiBaseUrl = params.get('apiBaseUrl')!;
+  const walletAddress = params.get('walletAddress');
+  if (walletAddress && isValidWalletAddress(walletAddress)) {
+    config.walletAddress = walletAddress;
+  }
+
+  const apiBaseUrl = params.get('apiBaseUrl');
+  if (apiBaseUrl && isValidUrl(apiBaseUrl)) {
+    config.apiBaseUrl = apiBaseUrl;
   }
 
   return config;
